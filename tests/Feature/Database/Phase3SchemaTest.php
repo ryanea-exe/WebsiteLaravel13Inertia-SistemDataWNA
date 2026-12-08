@@ -126,7 +126,7 @@ test('laporan_izin_tinggal table has required columns', function () {
     }
 });
 
-test('laporan_izin_tinggal enforces uniqueness and not-null on monthly date (CR-008)', function () {
+test('laporan_izin_tinggal enforces not-null and allows multiple records on monthly date', function () {
     // Null bulan is rejected by database constraint
     expect(fn () => LaporanIzinTinggal::create([
         'bulan' => null,
@@ -138,7 +138,7 @@ test('laporan_izin_tinggal enforces uniqueness and not-null on monthly date (CR-
         'ditolak_p' => 0,
     ]))->toThrow(QueryException::class);
 
-    // Unique non-null month
+    // Multiple records with the same non-null month are allowed
     $r1 = LaporanIzinTinggal::create([
         'bulan' => '2026-10-01',
         'kategori' => 'Izin Tinggal Tetap',
@@ -150,8 +150,7 @@ test('laporan_izin_tinggal enforces uniqueness and not-null on monthly date (CR-
     ]);
     expect($r1->bulan->format('Y-m-d'))->toBe('2026-10-01');
 
-    // Duplicate non-null month throws QueryException
-    expect(fn () => LaporanIzinTinggal::create([
+    $r2 = LaporanIzinTinggal::create([
         'bulan' => '2026-10-01',
         'kategori' => 'Izin Tinggal Tetap',
         'layanan' => 'Perpanjangan',
@@ -159,7 +158,8 @@ test('laporan_izin_tinggal enforces uniqueness and not-null on monthly date (CR-
         'disetujui_p' => 1,
         'ditolak_l' => 0,
         'ditolak_p' => 0,
-    ]))->toThrow(QueryException::class);
+    ]);
+    expect($r2->bulan->format('Y-m-d'))->toBe('2026-10-01');
 });
 
 test('wna table enforces not-null on kabupaten column (CR-002)', function () {
@@ -177,6 +177,7 @@ test('wna table enforces not-null on kabupaten column (CR-002)', function () {
 });
 
 test('batch 2 and CR-008 migrations down and up methods reverse and reapply cleanly in isolated database', function () {
+    $migrationDropUniqueBulan = require database_path('migrations/2026_12_08_105724_drop_unique_bulan_from_laporan_izin_tinggal_table.php');
     $migration16 = require database_path('migrations/2026_10_23_000016_make_kabupaten_and_bulan_not_null.php');
     $migration15 = require database_path('migrations/2026_10_23_000015_add_bulan_to_laporan_izin_tinggal_table.php');
     $migration14 = require database_path('migrations/2026_10_22_000014_drop_no_paspor_from_abg_table.php');
@@ -184,6 +185,7 @@ test('batch 2 and CR-008 migrations down and up methods reverse and reapply clea
     $migration12 = require database_path('migrations/2026_10_22_000012_modify_jenis_izin_tinggal_on_wna_table.php');
 
     // Test rollback (down)
+    $migrationDropUniqueBulan->down();
     $migration16->down();
     $migration15->down();
     expect(Schema::hasColumn('laporan_izin_tinggal', 'bulan'))->toBeFalse('Rolling down should drop bulan column from laporan_izin_tinggal table');
@@ -208,6 +210,7 @@ test('batch 2 and CR-008 migrations down and up methods reverse and reapply clea
     expect(Schema::hasColumn('laporan_izin_tinggal', 'bulan'))->toBeTrue('Reapplying up should add bulan column to laporan_izin_tinggal table');
 
     $migration16->up();
+    $migrationDropUniqueBulan->up();
     expect(Schema::hasColumn('wna', 'kabupaten'))->toBeTrue('Reapplying up migration 16 should maintain kabupaten column');
     expect(Schema::hasColumn('laporan_izin_tinggal', 'bulan'))->toBeTrue('Reapplying up migration 16 should maintain bulan column');
 });

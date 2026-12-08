@@ -151,9 +151,6 @@ function handleSubmit() {
                                 required
                             />
                         </div>
-                        <p class="text-[11px] text-muted-foreground">
-                            Tiap bulan kalender hanya dapat didaftarkan satu kali untuk mencegah pencatatan ganda.
-                        </p>
                         <InputError :message="form.errors.bulan" />
                     </div>
 

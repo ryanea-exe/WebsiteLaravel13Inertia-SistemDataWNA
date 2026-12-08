@@ -485,7 +485,7 @@ test('admin can create a new laporan izin tinggal with normalized monthly date (
     ]);
 });
 
-test('admin cannot create laporan izin tinggal with duplicate month (CR-008)', function () {
+test('admin can create laporan izin tinggal with same month and year', function () {
     $admin = User::factory()->create(['role' => UserRole::Admin]);
 
     LaporanIzinTinggal::create([
@@ -498,7 +498,7 @@ test('admin cannot create laporan izin tinggal with duplicate month (CR-008)', f
         'ditolak_p' => 0,
     ]);
 
-    $payloadDuplicate = [
+    $payloadSameMonth = [
         'bulan' => '2026-10-15', // Normalizes to 2026-10-01
         'kategori' => 'Izin Tinggal Terbatas',
         'layanan' => 'Perpanjangan',
@@ -508,8 +508,11 @@ test('admin cannot create laporan izin tinggal with duplicate month (CR-008)', f
         'ditolak_p' => 0,
     ];
 
-    $response = $this->actingAs($admin)->post('/laporan-izin-tinggal', $payloadDuplicate);
-    $response->assertSessionHasErrors(['bulan']);
+    $response = $this->actingAs($admin)->post('/laporan-izin-tinggal', $payloadSameMonth);
+    $response->assertRedirect('/laporan-izin-tinggal')
+        ->assertSessionHas('success', 'Data laporan izin tinggal berhasil ditambahkan.');
+
+    expect(LaporanIzinTinggal::query()->where('bulan', '2026-10-01')->count())->toBe(2);
 });
 
 test('admin cannot create laporan izin tinggal with invalid date format (CR-008)', function () {
@@ -560,7 +563,7 @@ test('admin can update laporan izin tinggal preserving same month without self-d
         ->and($laporan->fresh()->bulan?->toDateString())->toBe('2026-11-01');
 });
 
-test('admin cannot update laporan izin tinggal to month already used by another report (CR-008)', function () {
+test('admin can update laporan izin tinggal to month already used by another report', function () {
     $admin = User::factory()->create(['role' => UserRole::Admin]);
 
     LaporanIzinTinggal::create([
@@ -583,8 +586,8 @@ test('admin cannot update laporan izin tinggal to month already used by another 
         'ditolak_p' => 0,
     ]);
 
-    // Attempt to change laporan2's month to 2026-10 (occupied by laporan1)
-    $payloadConflict = [
+    // Change laporan2's month to 2026-10 (same as laporan1)
+    $payloadSameMonth = [
         'bulan' => '2026-10-01',
         'kategori' => 'Izin Tinggal Tetap',
         'layanan' => 'Alih Status',
@@ -594,8 +597,11 @@ test('admin cannot update laporan izin tinggal to month already used by another 
         'ditolak_p' => 0,
     ];
 
-    $response = $this->actingAs($admin)->put("/laporan-izin-tinggal/{$laporan2->id}", $payloadConflict);
-    $response->assertSessionHasErrors(['bulan']);
+    $response = $this->actingAs($admin)->put("/laporan-izin-tinggal/{$laporan2->id}", $payloadSameMonth);
+    $response->assertRedirect('/laporan-izin-tinggal')
+        ->assertSessionHas('success', 'Data laporan izin tinggal berhasil diperbarui.');
+
+    expect($laporan2->fresh()->bulan?->toDateString())->toBe('2026-10-01');
 });
 
 test('admin can update laporan izin tinggal to a new distinct month (CR-008)', function () {

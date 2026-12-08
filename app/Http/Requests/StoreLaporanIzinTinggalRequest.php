@@ -5,7 +5,6 @@ namespace App\Http\Requests;
 use App\Models\LaporanIzinTinggal;
 use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class StoreLaporanIzinTinggalRequest extends FormRequest
 {
@@ -52,7 +51,7 @@ class StoreLaporanIzinTinggalRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'bulan' => ['required', 'date', Rule::unique('laporan_izin_tinggal', 'bulan')],
+            'bulan' => ['required', 'date'],
             'kategori' => ['required', 'string', 'max:120'],
             'layanan' => ['required', 'string', 'max:150'],
             'disetujui_l' => ['required', 'integer', 'min:0', 'max:1000000'],
@@ -73,7 +72,6 @@ class StoreLaporanIzinTinggalRequest extends FormRequest
         return [
             'bulan.required' => 'Bulan laporan wajib dipilih.',
             'bulan.date' => 'Format bulan laporan tidak valid.',
-            'bulan.unique' => 'Data laporan izin tinggal untuk bulan tersebut sudah pernah dicatat.',
         ];
     }
 }
